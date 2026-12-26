@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AskMe - Smart Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOGIN / SIGNUP -->
+<section id="authPage" class="auth-page">
+    <div class="auth-card">
+        <div class="brand-logo">✦ AskMe</div>
+        <p class="subtitle">Your day, your way.</p>
+
+        <div class="auth-tabs">
+            <button id="loginTab" class="active" onclick="showAuth('login')">Sign In</button>
+            <button id="signupTab" onclick="showAuth('signup')">Sign Up</button>
+        </div>
+
+        <form id="loginForm">
+            <h2>Welcome Back!</h2>
+            <p>Sign in to manage your day.</p>
+
+            <label>Phone Number</label>
+            <input type="tel" id="loginPhone" placeholder="Enter phone number"
+                   pattern="[0-9]{10}" maxlength="10" required>
+
+            <label>Password</label>
+            <div class="password-box">
+                <input type="password" id="loginPassword" placeholder="Enter password" required>
+                <button type="button" onclick="togglePassword('loginPassword',this)">Show</button>
+            </div>
+
+            <button class="primary-btn" type="submit">Sign In →</button>
+            <a class="forgot" onclick="showAuth('forgot')">Forgot Password?</a>
+        </form>
+
+        <form id="signupForm" class="hidden">
+            <h2>Create Account</h2>
+            <p>Let's get your day organized!</p>
+
+            <label>Full Name</label>
+            <input type="text" id="signupName" placeholder="Your name" required>
+
+            <label>Phone Number</label>
+            <input type="tel" id="signupPhone" placeholder="10-digit phone number"
+                   pattern="[0-9]{10}" maxlength="10" required>
+
+            <label>Password</label>
+            <div class="password-box">
+                <input type="password" id="signupPassword"
+                       placeholder="Create password" minlength="6" required>
+                <button type="button" onclick="togglePassword('signupPassword',this)">Show</button>
+            </div>
+
+            <label>Confirm Password</label>
+            <div class="password-box">
+                <input type="password" id="confirmPassword"
+                       placeholder="Confirm password" required>
+                <button type="button" onclick="togglePassword('confirmPassword',this)">Show</button>
+            </div>
+
+            <button class="primary-btn" type="submit">Create Account →</button>
+        </form>
+
+        <form id="forgotForm" class="hidden">
+            <h2>Reset Password</h2>
+            <p>Enter your registered phone number.</p>
+
+            <label>Phone Number</label>
+            <input type="tel" id="resetPhone" maxlength="10"
+                   placeholder="Enter registered number" required>
+
+            <label>New Password</label>
+            <div class="password-box">
+                <input type="password" id="newPassword" minlength="6"
+                       placeholder="New password" required>
+                <button type="button" onclick="togglePassword('newPassword',this)">Show</button>
+            </div>
+
+            <label>Confirm New Password</label>
+            <input type="password" id="confirmNewPassword"
+                   placeholder="Confirm new password" required>
+
+            <button class="primary-btn" type="submit">Change Password</button>
+            <a class="forgot" onclick="showAuth('login')">Back to Sign In</a>
+            <small class="security-note">
+                Demo mode: this reset uses the registered number without OTP.
+                Add server-side OTP verification before using real accounts.
+            </small>
+        </form>
+
+        <div id="authMessage" class="message"></div>
+    </div>
+</section>
+
+
+<!-- MAIN DASHBOARD -->
+<section id="dashboard" class="dashboard hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand-logo">✦ AskMe</div>
+
+        <div class="profile">
+            <div class="avatar">👩</div>
+            <div>
+                <strong id="sidebarName">User</strong>
+                <small>Personal Workspace</small>
+            </div>
+        </div>
+
+        <p class="side-heading">MENU</p>
+        <button class="side-link active" onclick="navigate('today',this)">⌂ Today</button>
+        <button class="side-link" onclick="navigate('all',this)">▤ All Tasks</button>
+        <button class="side-link" onclick="navigate('upcoming',this)">◷ Upcoming</button>
+        <button class="side-link" onclick="navigate('completed',this)">✓ Completed</button>
+
+        <p class="side-heading">MY LISTS</p>
+        <button class="side-link" onclick="filterList('Work')">💼 Work</button>
+        <button class="side-link" onclick="filterList('Personal')">🌻 Personal</button>
+        <button class="side-link" onclick="filterList('Study')">📚 Study</button>
+        <button class="side-link" onclick="filterList('Workout')">⚡ Workout</button>
+
+        <p class="side-heading">PREFERENCES</p>
+        <button class="side-link" onclick="openSettings()">⚙ Settings</button>
+        <button class="side-link" onclick="logout()">↪ Log Out</button>
+
+        <div class="sidebar-bottom">
+            <span>Stay productive!</span>
+            <div>🌈 One task at a time.</div>
+        </div>
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="welcome">
+                <h2 id="welcomeText">Good day!</h2>
+                <p id="currentDate"></p>
+            </div>
+
+            <div class="top-actions">
+                <input type="search" id="searchTask"
+                       placeholder="Search tasks..." oninput="renderTasks()">
+
+                <select id="languageSelect" onchange="changeLanguage()">
+                    <option value="en">English</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="ml">മലയാളം</option>
+                </select>
+
+                <button class="theme-btn" onclick="toggleTheme()" title="Change theme">☀️</button>
+                <button class="logout-mobile" onclick="logout()">↪</button>
+            </div>
+        </header>
+
+
+        <!-- LOCATION -->
+        <div class="location-bar">
+            <span>📍 Location:</span>
+            <input id="locationInput" placeholder="Enter your location manually">
+            <button onclick="saveLocation()">Save</button>
+            <button onclick="getLocation()">Use my location</button>
+        </div>
+
+
+        <!-- OVERVIEW -->
+        <section class="stats-grid">
+            <div class="stat-card blue">
+                <span>📋 Total Tasks</span>
+                <h2 id="totalCount">0</h2>
+                <small>All your activities</small>
+            </div>
+
+            <div class="stat-card yellow">
+                <span>⏳ Pending</span>
+                <h2 id="pendingCount">0</h2>
+                <small>Tasks to complete</small>
+            </div>
+
+            <div class="stat-card green">
+                <span>✅ Completed</span>
+                <h2 id="completedCount">0</h2>
+                <small>Great progress!</small>
+            </div>
+
+            <div class="stat-card purple">
+                <span>⚠️ Overdue</span>
+                <h2 id="overdueCount">0</h2>
+                <small>Check your deadlines</small>
+            </div>
+        </section>
+
+
+        <!-- VOICE ASSISTANT -->
+        <section class="voice-card">
+            <div>
+                <span class="voice-label">YOUR PERSONAL ASSISTANT</span>
+                <h2>Hey! What should we do today? ✨</h2>
+                <p>Tell AskMe your task and let it organize your day.</p>
+                <button id="voiceButton" class="voice-btn" onclick="startVoice()">
+                    🎙 Start Voice Assistant
+                </button>
+                <p id="voiceStatus">Microphone permission is requested when you start.</p>
+            </div>
+            <div class="voice-illustration">🎧</div>
+        </section>
+
+
+        <!-- TASK SECTION -->
+        <section class="task-section">
+            <div class="section-heading">
+                <div>
+                    <h2 id="taskHeading">Today's Activities</h2>
+                    <p>Plan it. Do it. Tick it off!</p>
+                </div>
+                <button class="primary-btn add-btn" onclick="openTaskForm()">
+                    + New Task
+                </button>
+            </div>
+
+            <!-- ADD TASK FORM -->
+            <div id="taskFormBox" class="task-form hidden">
+                <h3>Create a New Task</h3>
+
+                <form id="taskForm">
+                    <label>Task Name</label>
+                    <input id="taskTitle" placeholder="What do you need to do?" required>
+
+                    <div class="form-row">
+                        <div>
+                            <label>Task Date</label>
+                            <input type="date" id="taskDate" required>
+                        </div>
+                        <div>
+                            <label>Deadline</label>
+                            <input type="datetime-local" id="taskDeadline">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div>
+                            <label>Category</label>
+                            <select id="taskCategory">
+                                <option>Personal</option>
+                                <option>Work</option>
+                                <option>Study</option>
+                                <option>Workout</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Priority</label>
+                            <select id="taskPriority">
+                                <option>Normal</option>
+                                <option>High</option>
+                                <option>Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label>Notes (optional)</label>
+                    <textarea id="taskNotes" placeholder="Add extra details..."></textarea>
+
+                    <div class="form-buttons">
+                        <button type="submit" class="primary-btn">Save Task</button>
+                        <button type="button" class="cancel-btn" onclick="closeTaskForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+
+            <!-- CALENDAR -->
+            <div class="calendar-card">
+                <div class="calendar-heading">
+                    <button onclick="changeMonth(-1)">❮</button>
+                    <h3 id="calendarMonth"></h3>
+                    <button onclick="changeMonth(1)">❯</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+                <small>Click a date to view its tasks. Yellow dots indicate scheduled tasks.</small>
+            </div>
+
+
+            <!-- TASK LIST -->
+            <div class="task-list-header">
+                <h3 id="listTitle">Your Tasks</h3>
+                <span id="taskDateLabel"></span>
+            </div>
+
+            <div id="taskList" class="task-list"></div>
+        </section>
+
+
+        <!-- PROGRESS -->
+        <section class="progress-card">
+            <h3>🌟 Your Productivity</h3>
+            <p>Keep moving forward, one task at a time.</p>
+            <div class="progress-track">
+                <div id="progressBar"></div>
+            </div>
+            <strong id="progressText">0% completed</strong>
+        </section>
+
+    </main>
+
+
+    <!-- RIGHT PANEL -->
+    <aside class="right-panel">
+        <div class="panel-header">
+            <h3>Today's Focus</h3>
+            <span>✨</span>
+        </div>
+
+        <div class="focus-card">
+            <h3>Stay on Track!</h3>
+            <p>Every small step brings you closer to your goals.</p>
+            <div class="focus-art">🌻</div>
+        </div>
+
+        <h3>Upcoming Reminders</h3>
+        <div id="reminderList" class="reminder-list"></div>
+
+        <h3>Quick Actions</h3>
+        <button class="quick-btn" onclick="openTaskForm()">＋ Add a task</button>
+        <button class="quick-btn" onclick="startVoice()">🎙 Speak a task</button>
+        <button class="quick-btn" onclick="requestNotifications()">🔔 Enable reminders</button>
+
+        <div class="tips-card">
+            <h3>💡 Daily Tip</h3>
+            <p>Break large tasks into smaller steps. It makes your day easier!</p>
+        </div>
+    </aside>
+
+</section>
+
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+        <h2>⚙ Settings</h2>
+
+        <label>Choose Theme</label>
+        <select id="settingsTheme" onchange="setTheme(this.value)">
+            <option value="light">Light Mode</option>
+            <option value="dark">Dark Mode</option>
+        </select>
+
+        <label>Language</label>
+        <select id="settingsLanguage" onchange="changeLanguageFromSettings(this.value)">
+            <option value="en">English</option>
+            <option value="ta">தமிழ்</option>
+            <option value="hi">हिन्दी</option>
+            <option value="te">తెలుగు</option>
+            <option value="ml">മലയാളം</option>
+        </select>
+
+        <label>Location</label>
+        <input id="settingsLocation" placeholder="Your location">
+
+        <button class="primary-btn" onclick="saveSettings()">Save Settings</button>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
