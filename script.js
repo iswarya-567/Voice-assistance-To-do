@@ -442,7 +442,18 @@ function renderTasks() {
                     aria-label="Complete task">
 
                 <div class="task-info">
-                    <strong>${escapeHTML(task.title)}</strong>
+                <strong>
+                    ${escapeHTML(
+                        task.nativeTitle &&
+                        task.nativeLanguage === $("languageSelect").value
+                        ? task.nativeTitle
+                        : task.title
+                    )}
+                </strong>
+                
+                ${task.nativeTitle ? `
+                    <p>English: ${escapeHTML(task.title)}</p>
+                ` : ""}
 
                     <p>📅 ${formatDate(task.date)} |
                        ⏰ ${escapeHTML(deadlineText)}</p>
@@ -658,112 +669,256 @@ function checkDeadlines() {
 }
 
 
+
 // ======================================
-// VOICE ASSISTANT
+// ASKME MULTILINGUAL VOICE ASSISTANT
 // ======================================
 
+const languageCodes = {
+    en: "en-IN",
+    ta: "ta-IN",
+    hi: "hi-IN",
+    te: "te-IN",
+    ml: "ml-IN",
+    kn: "kn-IN",
+    bn: "bn-IN",
+    mr: "mr-IN"
+};
+
+// Translate spoken text into English
+async function translateToEnglish(text, language) {
+
+    if (language === "en") return text;
+
+    const url =
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}` +
+        `&langpair=${language}|en`;
+
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) throw new Error("Translation unavailable");
+
+        const data = await response.json();
+
+        if (
+            data.responseStatus !== 200 ||
+            !data.responseData?.translatedText
+        ) {
+            throw new Error("Translation failed");
+        }
+
+        return data.responseData.translatedText;
+
+    } catch (error) {
+        console.error("Translation error:", error);
+        return null;
+    }
+}
+
+
+// Start voice assistant
 function startVoice() {
+
     const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
         $("voiceStatus").textContent =
-            "Voice recognition is not supported. Try Google Chrome.";
+            "Voice recognition is unavailable. Please use Chrome.";
         return;
     }
 
-    if (!recognition) {
-        recognition = new SpeechRecognition();
-    }
+    const selectedLanguage = $("languageSelect").value;
 
-    recognition.lang = {
-        en: "en-IN",
-        ta: "ta-IN",
-        hi: "hi-IN",
-        te: "te-IN",
-        ml: "ml-IN"
-    }[$("languageSelect").value] || "en-IN";
+    recognition = new SpeechRecognition();
 
+    recognition.lang = languageCodes[selectedLanguage] || "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
 
-    recognition.onstart = function() {
+    recognition.onstart = () => {
+
         $("voiceButton").classList.add("listening");
+
         $("voiceButton").textContent = "🔴 Listening...";
-        $("voiceStatus").textContent = "Speak your task now!";
-    };
-
-    recognition.onresult = function(event) {
-        const spokenText = event.results[0][0].transcript.trim();
 
         $("voiceStatus").textContent =
-            "You said: " + spokenText;
-
-        processVoiceTask(spokenText);
+            "Speak naturally in your selected language...";
     };
 
-    recognition.onerror = function(event) {
+    recognition.onresult = async (event) => {
+
+        const originalText =
+            event.results[0][0].transcript.trim();
+
         $("voiceStatus").textContent =
-            "Voice error: " + event.error +
-            ". Check microphone permission and try again.";
+            "You said: " + originalText +
+            " | Translating...";
+
+        await processMultilingualTask(
+            originalText,
+            selectedLanguage
+        );
     };
 
-    recognition.onend = function() {
+    recognition.onerror = (event) => {
+
+        $("voiceStatus").textContent =
+            "Microphone or voice recognition error: " +
+            event.error;
+    };
+
+    recognition.onend = () => {
+
         $("voiceButton").classList.remove("listening");
-        $("voiceButton").textContent = "🎙 Start Voice Assistant";
+
+        $("voiceButton").textContent =
+            "🎙 Start Voice Assistant";
     };
 
     try {
         recognition.start();
     } catch (error) {
         $("voiceStatus").textContent =
-            "Voice assistant is already active. Please wait.";
+            "Please wait and try again.";
     }
 }
 
-function processVoiceTask(text) {
-    const spoken = text.toLowerCase();
 
-    let taskDate = localDate();
+// Extract date from translated English text
+function extractTaskDate(text) {
 
-    if (/\btomorrow\b/.test(spoken) || spoken.includes("நாளை")) {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        taskDate = localDate(tomorrow);
+    const normalized = text.toLowerCase();
+
+    const date = new Date();
+
+    if (/\bday after tomorrow\b/.test(normalized)) {
+        date.setDate(date.getDate() + 2);
+    } else if (/\btomorrow\b/.test(normalized)) {
+        date.setDate(date.getDate() + 1);
     }
 
-    if (/\bday after tomorrow\b/.test(spoken)) {
-        const next = new Date();
-        next.setDate(next.getDate() + 2);
-        taskDate = localDate(next);
-    }
+    return localDate(date);
+}
 
-    const cleanTitle = text
-        .replace(/\b(add task|create task|remind me to|remind me|add|create)\b/gi, "")
-        .replace(/\btomorrow\b/gi, "")
-        .replace(/\btoday\b/gi, "")
-        .replace(/\bday after tomorrow\b/gi, "")
-        .trim();
 
-    if (!cleanTitle) {
+// Extract time from translated English text
+function extractTaskDeadline(text, taskDate) {
+
+    const match = text.match(
+        /\b(?:at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i
+    );
+
+    if (!match) return "";
+
+    let hours = parseInt(match[1]);
+    const minutes = parseInt(match[2] || "0");
+    const period = (match[3] || "").toLowerCase();
+
+    if (hours > 23 || minutes > 59) return "";
+
+    if (period === "pm" && hours < 12) hours += 12;
+    if (period === "am" && hours === 12) hours = 0;
+
+    if (hours > 23) return "";
+
+    const [year, month, day] = taskDate.split("-").map(Number);
+
+    const deadline = new Date(
+        year, month - 1, day, hours, minutes
+    );
+
+    return localDate(deadline) + "T" +
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0");
+}
+
+
+// Process voice and automatically save task
+async function processMultilingualTask(originalText, language) {
+
+    $("voiceStatus").textContent =
+        "Converting your speech into English... 🌐";
+
+    const englishText = await translateToEnglish(
+        originalText,
+        language
+    );
+
+    const translationAvailable = englishText !== null;
+
+    const finalEnglishText = (
+        englishText || originalText
+    ).trim();
+
+    if (!finalEnglishText) {
         $("voiceStatus").textContent =
-            "I couldn't identify a task. Please try again.";
+            "No task detected. Please try again.";
         return;
     }
 
-    $("taskFormBox").classList.remove("hidden");
-    $("taskTitle").value = cleanTitle;
-    $("taskDate").value = taskDate;
-    $("taskCategory").value = "Personal";
+    const taskDate = extractTaskDate(finalEnglishText);
 
-    $("taskFormBox").scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
+    const deadline = extractTaskDeadline(
+        finalEnglishText,
+        taskDate
+    );
+
+    const task = {
+
+        id: Date.now() + Math.random().toString(16).slice(2),
+
+        // English version
+        title: finalEnglishText,
+
+        // Original mother tongue version
+        nativeTitle: originalText,
+
+        nativeLanguage: language,
+
+        date: taskDate,
+
+        deadline: deadline,
+
+        category: "Personal",
+
+        priority: "Medium",
+
+        notes: "Created using multilingual voice assistant.",
+
+        completed: false,
+
+        notified: false,
+
+        createdAt: new Date().toISOString()
+    };
+
+    // Automatically add task
+    tasks.push(task);
+
+    selectedDate = taskDate;
+
+    calendarDate = new Date(taskDate + "T00:00:00");
+
+    currentView = "today";
+
+    saveTasks();
+
+    renderCalendar();
+
+    renderTasks();
 
     $("voiceStatus").textContent =
-        "Task recognized! Add a deadline if needed and press Save Task.";
+        translationAvailable
+        ? "✅ Task added successfully! " +
+          "English: " + finalEnglishText
+        : "⚠️ Translation unavailable. Your original task was saved.";
+
+    $("taskHeading").textContent = "Your Tasks";
 }
+
 
 
 // ======================================
@@ -912,6 +1067,7 @@ function changeLanguage() {
         }[lang];
     }
 }
+renderTasks();
 
 function changeLanguageFromSettings(lang) {
     $("languageSelect").value = lang;

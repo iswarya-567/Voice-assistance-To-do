@@ -148,14 +148,18 @@
             <div class="top-actions">
                 <input type="search" id="searchTask"
                        placeholder="Search tasks..." oninput="renderTasks()">
-
+                    
                 <select id="languageSelect" onchange="changeLanguage()">
-                    <option value="en">English</option>
-                    <option value="ta">தமிழ்</option>
-                    <option value="hi">हिन्दी</option>
-                    <option value="te">తెలుగు</option>
-                    <option value="ml">മലയാളം</option>
+                    <option value="en">🇬🇧 English</option>
+                    <option value="ta">🇮🇳 தமிழ் (Tamil)</option>
+                    <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                    <option value="te">🇮🇳 తెలుగు (Telugu)</option>
+                    <option value="ml">🇮🇳 മലയാളം (Malayalam)</option>
+                    <option value="kn">🇮🇳 ಕನ್ನಡ (Kannada)</option>
+                    <option value="bn">🇮🇳 বাংলা (Bengali)</option>
+                    <option value="mr">🇮🇳 मराठी (Marathi)</option>
                 </select>
+
 
                 <button class="theme-btn" onclick="toggleTheme()" title="Change theme">☀️</button>
                 <button class="logout-mobile" onclick="logout()">↪</button>
@@ -201,20 +205,38 @@
 
 
         <!-- VOICE ASSISTANT -->
-        <section class="voice-card">
+        
+        <div class="voice-card">
+            
             <div>
-                <span class="voice-label">YOUR PERSONAL ASSISTANT</span>
-                <h2>Hey! What should we do today? ✨</h2>
-                <p>Tell AskMe your task and let it organize your day.</p>
-                <button id="voiceButton" class="voice-btn" onclick="startVoice()">
+                <span class="voice-label">
+                    ASKME MULTILINGUAL AI
+                </span>
+                
+                <h2>Speak in Your Own Language! 🌍</h2>
+                
+                <p>
+                    Tamil, Hindi, Telugu, Malayalam and more.
+                    Speak naturally and let AskMe organize your tasks.
+                </p>
+                
+                <button
+                    class="voice-btn"
+                    id="voiceButton"
+                    onclick="startVoice()">
                     🎙 Start Voice Assistant
                 </button>
-                <p id="voiceStatus">Microphone permission is requested when you start.</p>
+                
+                <p id="voiceStatus">
+                    Choose your language and start speaking.
+                </p>
             </div>
-            <div class="voice-illustration">🎧</div>
-        </section>
-
-
+            
+            <div class="voice-illustration">
+                🌐🎙️
+            </div>
+        </div>
+ 
         <!-- TASK SECTION -->
         <section class="task-section">
             <div class="section-heading">
